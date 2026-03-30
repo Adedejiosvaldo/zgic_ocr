@@ -1,0 +1,40 @@
+﻿using Tesseract;
+using System;
+using System.IO;
+
+namespace ZGIC_OCR.Services
+{
+    public class TerrasactExample
+    {
+        public static string PerformOcr(string imagePath, string tessdataPath)
+        {
+            try
+            {
+                // Initialize the Tesseract engine with the tessdata path and language
+                using (var engine = new TesseractEngine(tessdataPath, "eng", EngineMode.Default))
+                {
+                    // Load the image file
+                    using (var img = Pix.LoadFromFile(imagePath))
+                    {
+                        // Process the image using SparseText mode (best for scattered UI text)
+                        using (var page = engine.Process(img, PageSegMode.SparseText))
+                        {
+                            // Get the recognized text
+                            var text = page.GetText();
+
+                            // Optional: Still log confidence if needed
+                            Console.WriteLine($"Confidence: {page.GetMeanConfidence():P}");
+
+                            return text;
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("OCR Error: " + e.Message);
+                return "OCR Error: " + e.Message;
+            }
+        }
+    }
+}

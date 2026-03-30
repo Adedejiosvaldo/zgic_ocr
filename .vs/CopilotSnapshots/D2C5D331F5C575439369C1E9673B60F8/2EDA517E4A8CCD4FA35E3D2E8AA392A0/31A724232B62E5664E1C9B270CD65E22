@@ -1,0 +1,41 @@
+﻿using Tesseract;
+using System;
+using System.IO;
+
+namespace ZGIC_OCR.Services
+{
+    public class TerrasactExample
+    {
+        public static string PerformOcr(string imagePath, string tessdataPath)
+        {
+            try
+            {
+                // Initialize the Tesseract engine with the tessdata path and language
+                using (var engine = new TesseractEngine(tessdataPath, "eng", EngineMode.Default))
+                {
+                    // Load the image file
+                    using (var img = Pix.LoadFromFile(imagePath))
+                    {
+                        // Process the image using Auto mode (better for detecting distinct text blocks like the red banner)
+                        using (var page = engine.Process(img, PageSegMode.Auto))
+                        {
+                            // Get the recognized text
+                            var text = page.GetText();
+                            var cleanedText = string.Join(" ", text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+
+                            // Optional: Still log confidence if needed
+                            Console.WriteLine($"Confidence: {page.GetMeanConfidence():P}");
+
+                            return cleanedText;
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("OCR Error: " + e.Message);
+                return "OCR Error: " + e.Message;
+            }
+        }
+    }
+}

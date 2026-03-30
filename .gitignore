@@ -1,0 +1,6 @@
+zgic-ocr/bin/*
+zgic-ocr/tessdata/*
+zgic-ocr/obj/*
+
+obj/*
+tessdata/*

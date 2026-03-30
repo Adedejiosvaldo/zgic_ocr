@@ -1,0 +1,59 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ZGIC_OCR.Services;
+
+namespace ZGIC_OCR.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class OCR : ControllerBase
+    {
+
+        [HttpGet("health")]
+        public IActionResult GetHealth()
+        {
+            return Ok(new { StatusCode = 200 });
+        }
+
+
+        [HttpPost("upload")]
+        public async Task<IActionResult> UploadImage(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest("No file uploaded.");
+
+            // Validate that it is actually an image
+            if (!file.ContentType.StartsWith("image/"))
+                return BadRequest("Only image files are allowed.");
+
+            // Ensure directory exists
+            var directoryPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images");
+            if (!Directory.Exists(directoryPath))
+            {
+                Directory.CreateDirectory(directoryPath);
+            }
+
+
+            // Save the file
+            var path = Path.Combine(directoryPath, file.FileName);
+            using (var stream = new FileStream(path, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            // Define the path to your Tesseract tessdata folder 
+            // Make sure the "tessdata" folder exists in your project root and contains "eng.traineddata"
+            var tessdataPath = Path.Combine(Directory.GetCurrentDirectory(), "tessdata");
+            Console.WriteLine(tessdataPath);
+            // Perform OCR using the service
+            string extractedText = TerrasactExample.PerformOcr(path, tessdataPath);
+
+            return Ok(new
+            {
+                Message = "Image uploaded and processed successfully!",
+                ExtractedText = extractedText
+            });
+        }
+    }
+
+    }
