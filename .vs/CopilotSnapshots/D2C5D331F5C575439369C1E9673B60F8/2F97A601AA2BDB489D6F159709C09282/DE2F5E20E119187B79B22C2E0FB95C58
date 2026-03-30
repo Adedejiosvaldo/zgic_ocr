@@ -1,0 +1,58 @@
+﻿using Tesseract;
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+
+namespace ZGIC_OCR.Services
+{
+    public interface IOcrService
+    {
+        Task<string> PerformOcrAsync(byte[] imageBytes);
+    }
+
+    public class OcrService : IOcrService
+    {
+        private readonly ILogger<OcrService> _logger;
+        private readonly string _tessdataPath;
+
+        public OcrService(ILogger<OcrService> logger)
+        {
+            _logger = logger;
+            // In a real production app, this path could be injected via IConfiguration
+            _tessdataPath = Path.Combine(Directory.GetCurrentDirectory(), "tessdata");
+        }
+
+        public async Task<string> PerformOcrAsync(byte[] imageBytes)
+        {
+            // Offload CPU-bound OCR work to a background thread to prevent blocking the web server
+            return await Task.Run(() =>
+            {
+                try
+                {
+                    using (var engine = new TesseractEngine(_tessdataPath, "eng", EngineMode.Default))
+                    {
+                        // Load image directly from memory instead of the hard drive
+                        using (var img = Pix.LoadFromMemory(imageBytes))
+                        {
+                            using (var page = engine.Process(img, PageSegMode.Auto))
+                            {
+                                var text = page.GetText();
+                                var cleanedText = string.Join(" ", text.Split(new[] { '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+
+                                _logger.LogInformation("OCR Confidence: {Confidence:P}", page.GetMeanConfidence());
+
+                                return cleanedText;
+                            }
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    _logger.LogError(e, "OCR Error Check failed");
+                    throw;
+                }
+            });
+        }
+    }
+}
