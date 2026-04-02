@@ -134,6 +134,8 @@ namespace ZGIC_OCR.Services
                     int pageCount;
                     using (var countStream = new MemoryStream(pdfBytes))
                         pageCount = Conversion.GetPageCount(countStream);
+
+                        
                     _logger.LogInformation("PDF has {PageCount} pages", pageCount);
 
                     for (int page = 0; page < pageCount; page++)
