@@ -5,6 +5,7 @@ builder.Services.AddControllers();
 
 // Add the OCR Service to the Dependency Injection container
 builder.Services.AddSingleton<ZGIC_OCR.Services.IOcrService, ZGIC_OCR.Services.OcrService>();
+// builder.Services.AddSingleton<ZGIC_OCR.Services.IOcrService, ZGIC_OCR.Services.OcrService>();
 
 builder.Services.AddOpenApi();
 
