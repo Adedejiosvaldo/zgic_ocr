@@ -1,6 +1,20 @@
-zgic-ocr/bin/*
-zgic-ocr/tessdata/*
-# zgic-ocr/obj/*
+# Build outputs (any casing / nested project folder)
+**/bin/
+**/obj/
+**/out/
 
-# obj/*                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
-tessdata/*
+# Publish / package temp
+**/PubTmp/
+
+# Visual Studio / Rider
+.vs/
+*.user
+*.suo
+*.userosscache
+
+# Tessdata (local OCR data; restore or copy per machine)
+**/tessdata/
+
+# OS / editor
+.DS_Store
+Thumbs.db
