@@ -1,11 +1,11 @@
-var builder = WebApplication.CreateBuilder(args);
+using ZGIC_OCR.Services;
 
+var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
-// Add the OCR Service to the Dependency Injection container
-builder.Services.AddSingleton<ZGIC_OCR.Services.IOcrService, ZGIC_OCR.Services.OcrService>();
-// builder.Services.AddSingleton<ZGIC_OCR.Services.IOcrService, ZGIC_OCR.Services.OcrService>();
+builder.Services.AddSingleton<OcrService>();
+builder.Services.AddSingleton<IOcrService>(sp => sp.GetRequiredService<OcrService>());
 
 builder.Services.AddOpenApi();
 
@@ -22,7 +22,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
     {
-        // This tells the UI where to find the generated definition
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "ZGIC_OCR API v1");
         options.RoutePrefix = string.Empty;
     });

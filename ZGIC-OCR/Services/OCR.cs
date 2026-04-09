@@ -9,7 +9,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using PDFtoImage;
 
@@ -49,20 +51,33 @@ namespace ZGIC_OCR.Services
         Task<List<VehicleLicenseResult>> ExtractVehicleLicensesFromPdfAsync(byte[] pdfBytes);
     }
 
-    public class OcrService : IOcrService
+    public class OcrService : IOcrService, IDisposable
     {
         private readonly ILogger<OcrService> _logger;
+        private readonly string _modelDirectory;
+        private readonly int _detectorMaxSize;
+        private readonly int _pdfRenderDpi;
+        private readonly int _consumerCount;
+
         private static FullOcrModel? _model;
         private static readonly SemaphoreSlim _modelLock = new(1, 1);
-        private static readonly SemaphoreSlim _ocrLock = new(1, 1);
 
-        // Increased from 1024 — vehicle licenses have small text that needs
-        // higher resolution for accurate OCR
+        private QueuedPaddleOcrAll? _queue;
+        private static readonly SemaphoreSlim _queueInitLock = new(1, 1);
+
+        // Vehicle licenses have small text — keep at 2048 and match Detector.MaxSize below
         private const int MaxImageDimension = 2048;
 
-        public OcrService(ILogger<OcrService> logger)
+        public OcrService(ILogger<OcrService> logger, IConfiguration config)
         {
             _logger = logger;
+            _modelDirectory = config["PaddleOcr:ModelDirectory"] ?? @"C:\ocrmodels";
+            _detectorMaxSize = int.TryParse(config["PaddleOcr:DetectorMaxSize"], out var ds) ? ds : 2048;
+            _pdfRenderDpi = int.TryParse(config["PaddleOcr:PdfRenderDpi"], out var dpi) ? dpi : 150;
+            _consumerCount = int.TryParse(config["PaddleOcr:ConsumerCount"], out var cc) ? cc : 2;
+
+            // Set model download/load directory before any DownloadAsync() calls
+            Settings.GlobalModelDirectory = _modelDirectory;
         }
 
         private async Task<FullOcrModel> GetModelAsync()
@@ -74,8 +89,15 @@ namespace ZGIC_OCR.Services
             {
                 if (_model != null) return _model;
 
-                _logger.LogInformation("Downloading PaddleOCR English model (first run only)...");
-                _model = await OnlineFullModels.EnglishV4.DownloadAsync();
+                bool modelsPresent = Directory.Exists(_modelDirectory) &&
+                    Directory.EnumerateFiles(_modelDirectory, "*.pdmodel", SearchOption.AllDirectories).Any();
+
+                if (modelsPresent)
+                    _logger.LogInformation("PaddleOCR model found at {Dir}, loading...", _modelDirectory);
+                else
+                    _logger.LogInformation("Downloading PaddleOCR PP-OCRv5 server model to {Dir}...", _modelDirectory);
+
+                _model = await OnlineFullModels.ChineseServerV5.DownloadAsync();
                 _logger.LogInformation("PaddleOCR model ready.");
                 return _model;
             }
@@ -85,153 +107,172 @@ namespace ZGIC_OCR.Services
             }
         }
 
-        public async Task<VehicleLicenseResult> ExtractVehicleLicenseAsync(byte[] imageBytes)
+        private async Task<QueuedPaddleOcrAll> GetQueueAsync()
         {
-            var model = await GetModelAsync();
+            if (_queue != null) return _queue;
 
-            await _ocrLock.WaitAsync();
+            await _queueInitLock.WaitAsync();
             try
             {
-                return await Task.Run(() =>
-                {
-                    using var engine = new PaddleOcrAll(model, PaddleDevice.Mkldnn())
-                    {
-                        AllowRotateDetection = true,
-                        Enable180Classification = false,
-                    };
+                if (_queue != null) return _queue;
 
-                    var (text, confidence, regions) = RunOcrOnImage(engine, imageBytes);
-                    return ParseVehicleLicense(text, confidence, 1, regions);
-                });
+                var model = await GetModelAsync();
+                int detMaxSize = _detectorMaxSize;
+
+                int consumers = _consumerCount;
+                _queue = new QueuedPaddleOcrAll(
+                    () =>
+                    {
+                        var engine = new PaddleOcrAll(model, PaddleDevice.Mkldnn())
+                        {
+                            AllowRotateDetection = true,
+                            Enable180Classification = true,
+                        };
+                        engine.Detector.MaxSize = detMaxSize;
+                        return engine;
+                    },
+                    consumerCount: consumers,
+                    boundedCapacity: consumers * 8
+                );
+
+                _logger.LogInformation(
+                    "PaddleOCR engine queue ready (DetectorMaxSize={MaxSize}, Consumers={Consumers})",
+                    detMaxSize, consumers);
+                return _queue;
+            }
+            finally
+            {
+                _queueInitLock.Release();
+            }
+        }
+
+        public async Task<VehicleLicenseResult> ExtractVehicleLicenseAsync(byte[] imageBytes)
+        {
+            try
+            {
+                var (text, confidence, regions) = await RunOcrOnImageAsync(imageBytes, applyPreprocessing: false);
+                return ParseVehicleLicense(text, confidence, 1, regions);
             }
             catch (Exception e)
             {
                 _logger.LogError(e, "PaddleOCR processing failed");
                 throw;
             }
-            finally
-            {
-                _ocrLock.Release();
-            }
         }
 
         public async Task<List<VehicleLicenseResult>> ExtractVehicleLicensesFromPdfAsync(byte[] pdfBytes)
         {
-            var model = await GetModelAsync();
+            int pageCount;
+            using (var countStream = new MemoryStream(pdfBytes))
+                pageCount = Conversion.GetPageCount(countStream);
 
-            await _ocrLock.WaitAsync();
-            try
+            _logger.LogInformation("PDF has {PageCount} pages, rendering at {Dpi} DPI", pageCount, _pdfRenderDpi);
+
+            // Step 1: Render all pages to PNG sequentially (PDF rendering is not thread-safe)
+            var pageImages = new (int Page, byte[] PngBytes)[pageCount];
+            for (int page = 0; page < pageCount; page++)
             {
-                return await Task.Run(() =>
+                using var pdfStream = new MemoryStream(pdfBytes);
+                using var pngStream = new MemoryStream();
+                Conversion.SavePng(pngStream, pdfStream, (Index)page, leaveOpen: false, password: null, new RenderOptions(Dpi: _pdfRenderDpi));
+                pageImages[page] = (page + 1, pngStream.ToArray());
+            }
+
+            // Step 2: OCR all pages concurrently — the queue handles engine-level parallelism
+            var ocrTasks = pageImages.Select(async pi =>
+            {
+                var (pageNum, pngBytes) = pi;
+                if (pngBytes.Length < 1000)
                 {
-                    using var engine = new PaddleOcrAll(model, PaddleDevice.Mkldnn())
+                    _logger.LogWarning("Page {Page} appears blank, skipping", pageNum);
+                    return new VehicleLicenseResult { Page = pageNum, RawText = "[Blank page]", Confidence = 0f };
+                }
+
+                try
+                {
+                    _logger.LogInformation("OCR page {Page}/{Total}", pageNum, pageCount);
+                    var (text, confidence, regions) = await RunOcrOnImageAsync(pngBytes, applyPreprocessing: false);
+                    return ParseVehicleLicense(text, confidence, pageNum, regions);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to process PDF page {Page}, skipping", pageNum);
+                    return new VehicleLicenseResult
                     {
-                        AllowRotateDetection = true,
-                        Enable180Classification = false,
+                        Page = pageNum,
+                        RawText = $"[Error processing page: {ex.Message}]",
+                        Confidence = 0f
                     };
+                }
+            });
 
-                    var results = new List<VehicleLicenseResult>();
-
-                    int pageCount;
-                    using (var countStream = new MemoryStream(pdfBytes))
-                        pageCount = Conversion.GetPageCount(countStream);
-
-                        
-                    _logger.LogInformation("PDF has {PageCount} pages", pageCount);
-
-                    for (int page = 0; page < pageCount; page++)
-                    {
-                        _logger.LogInformation("Processing PDF page {Page}/{Total}", page + 1, pageCount);
-
-                        try
-                        {
-                            byte[] pngBytes;
-                            using (var pdfStream = new MemoryStream(pdfBytes))
-                            using (var pngStream = new MemoryStream())
-                            {
-                                Conversion.SavePng(pngStream, pdfStream, (Index)page, leaveOpen: false, password: null, new RenderOptions(Dpi: 200));
-                                pngBytes = pngStream.ToArray();
-                            }
-
-                            // Skip blank/tiny pages that crash native OCR
-                            if (pngBytes.Length < 1000)
-                            {
-                                _logger.LogWarning("Page {Page} appears blank, skipping", page + 1);
-                                continue;
-                            }
-
-                            var (text, confidence, regions) = RunOcrOnImage(engine, pngBytes);
-                            var result = ParseVehicleLicense(text, confidence, page + 1, regions);
-                            results.Add(result);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "Failed to process PDF page {Page}, skipping", page + 1);
-                            results.Add(new VehicleLicenseResult
-                            {
-                                Page = page + 1,
-                                RawText = $"[Error processing page: {ex.Message}]",
-                                Confidence = 0f
-                            });
-                        }
-                    }
-
-                    return results;
-                });
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "PDF OCR processing failed");
-                throw;
-            }
-            finally
-            {
-                _ocrLock.Release();
-            }
+            var results = await Task.WhenAll(ocrTasks);
+            return [.. results.OrderBy(r => r.Page)];
         }
 
-        private (string Text, float Confidence, PaddleOcrResultRegion[] Regions) RunOcrOnImage(PaddleOcrAll engine, byte[] imageBytes)
+        /// <summary>
+        /// Decodes, resizes, and optionally preprocesses imageBytes into a Mat ready for OCR.
+        /// The caller owns the returned Mat and must dispose it.
+        /// </summary>
+        private Mat PrepareImageMat(byte[] imageBytes, bool applyPreprocessing)
         {
-            using var src = Cv2.ImDecode(imageBytes, ImreadModes.Color);
+            var src = Cv2.ImDecode(imageBytes, ImreadModes.Color);
 
             if (src.Empty() || src.Width < 10 || src.Height < 10)
-            {
-                _logger.LogWarning("Decoded image is empty or too small ({W}x{H}), skipping OCR", src.Width, src.Height);
-                return ("", 0f, Array.Empty<PaddleOcrResultRegion>());
-            }
+                return src;
 
-            Mat input = src;
-            Mat? resized = null;
+            // Downscale only if the image exceeds MaxImageDimension
             int maxDim = Math.Max(src.Width, src.Height);
             if (maxDim > MaxImageDimension)
             {
                 double scale = (double)MaxImageDimension / maxDim;
-                resized = new Mat();
+                var resized = new Mat();
                 Cv2.Resize(src, resized, new Size(0, 0), scale, scale);
-                input = resized;
+                src.Dispose();
+                src = resized;
             }
 
-            try
+            if (applyPreprocessing)
             {
-                var result = engine.Run(input);
-
-                foreach (var region in result.Regions)
-                {
-                    _logger.LogInformation("Region: '{Text}' (score: {Score:F2})", region.Text, region.Score);
-                }
-
-                float avgConfidence = result.Regions.Length > 0
-                    ? result.Regions.Average(r => r.Score)
-                    : 0f;
-                if (float.IsNaN(avgConfidence) || float.IsInfinity(avgConfidence))
-                    avgConfidence = 0f;
-
-                return (result.Text, avgConfidence, result.Regions);
+                var preprocessed = OcrImagePreprocessor.EnhanceDocumentImage(src);
+                src.Dispose();
+                return preprocessed;
             }
-            finally
+
+            return src;
+        }
+
+        private async Task<(string Text, float Confidence, PaddleOcrResultRegion[] Regions)> RunOcrOnImageAsync(
+            byte[] imageBytes, bool applyPreprocessing)
+        {
+            using var mat = PrepareImageMat(imageBytes, applyPreprocessing);
+
+            if (mat.Empty() || mat.Width < 10 || mat.Height < 10)
             {
-                resized?.Dispose();
+                _logger.LogWarning("Decoded image is empty or too small ({W}x{H}), skipping OCR",
+                    mat.Width, mat.Height);
+                return ("", 0f, Array.Empty<PaddleOcrResultRegion>());
             }
+
+            var queue = await GetQueueAsync();
+            var result = await queue.Run(mat);
+
+            foreach (var region in result.Regions)
+                _logger.LogInformation("Region: '{Text}' (score: {Score:F2})", region.Text, region.Score);
+
+            float avgConfidence = result.Regions.Length > 0
+                ? result.Regions.Average(r => r.Score)
+                : 0f;
+            if (float.IsNaN(avgConfidence) || float.IsInfinity(avgConfidence))
+                avgConfidence = 0f;
+
+            return (result.Text, avgConfidence, result.Regions);
+        }
+
+        public void Dispose()
+        {
+            _queue?.Dispose();
+            _queue = null;
         }
 
         // ────────────────────────────────────────────────────────────────
@@ -296,7 +337,7 @@ namespace ZGIC_OCR.Services
         //  PARSER — VALUE-FIRST APPROACH
         // ────────────────────────────────────────────────────────────────
 
-        private VehicleLicenseResult ParseVehicleLicense(string rawText, float confidence, int page,
+        internal VehicleLicenseResult ParseVehicleLicense(string rawText, float confidence, int page,
             PaddleOcrResultRegion[]? regions = null)
         {
             var result = new VehicleLicenseResult
@@ -590,6 +631,11 @@ namespace ZGIC_OCR.Services
             bool hasLetters = val.Any(char.IsLetter);
             bool hasDigits = val.Any(char.IsDigit);
             int digitCount = val.Count(char.IsDigit);
+            // Reject fused label+value strings (e.g. "REGNUMDESLSD635YK" where OCR merges
+            // the "REG NUM DES" label with the plate into exactly 17 chars).
+            if (Regex.IsMatch(val, @"^(REG|NUM|DES|CHASS|VEHICL|ENGINE|OWNER|ADDR)",
+                RegexOptions.IgnoreCase))
+                return false;
             return hasLetters && hasDigits && digitCount < 14;
         }
 
@@ -1025,7 +1071,11 @@ namespace ZGIC_OCR.Services
                 if (upper.Contains("VEHICLE LIC") || upper.Contains("HACKNEY") ||
                     upper.Contains("PERMIT") || upper.Contains("REMOVE"))
                     break;
-                if (KnownVehicleTypes.Any(t => upper.StartsWith(t.ToUpperInvariant())))
+                // Use first 4 chars of each vehicle type as a prefix so OCR noise like
+                // "TRUCR" / "TRIUCK" (garbled "TRUCK") still triggers a break.
+                if (KnownVehicleTypes.Any(t =>
+                        t.Length >= 3 &&
+                        upper.StartsWith(t[..Math.Min(4, t.Length)].ToUpperInvariant())))
                     break;
                 parts.Add(line);
             }
