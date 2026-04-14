@@ -1,22 +1,26 @@
 {
   "Version": 1,
-  "WorkspaceRootPath": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\",
+  "WorkspaceRootPath": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\others\\documents\\zgic-ocr\\zgic-ocr\\services\\terrasact.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|solutionrelative:zgic-ocr\\services\\terrasact.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\joseph.adewunmi\\coding\\zgic_ocr\\zgic-ocr\\services\\ocr.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|solutionrelative:zgic-ocr\\services\\ocr.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\others\\documents\\zgic-ocr\\zgic-ocr\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\joseph.adewunmi\\coding\\zgic_ocr\\zgic-ocr\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|solutionrelative:zgic-ocr\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\others\\documents\\zgic-ocr\\zgic-ocr\\controllers\\weatherforecastcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|solutionrelative:zgic-ocr\\controllers\\weatherforecastcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\joseph.adewunmi\\coding\\zgic_ocr\\zgic-ocr\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|solutionrelative:zgic-ocr\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\others\\documents\\zgic-ocr\\zgic-ocr\\controllers\\ocr.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\joseph.adewunmi\\coding\\zgic_ocr\\zgic-ocr\\controllers\\ocr.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|solutionrelative:zgic-ocr\\controllers\\ocr.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|c:\\users\\joseph.adewunmi\\coding\\zgic_ocr\\zgic-ocr\\weatherforecast.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{36BCCCD5-9C39-BC87-541F-205C3D774A6F}|ZGIC-OCR\\ZGIC-OCR.csproj|solutionrelative:zgic-ocr\\weatherforecast.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,7 +30,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 130,
-          "SelectedChildIndex": 4,
+          "SelectedChildIndex": 6,
           "Children": [
             {
               "$type": "Bookmark",
@@ -42,52 +46,68 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\ZGIC-OCR\\Program.cs",
-              "RelativeDocumentMoniker": "ZGIC-OCR\\Program.cs",
-              "ToolTip": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\ZGIC-OCR\\Program.cs",
-              "RelativeToolTip": "ZGIC-OCR\\Program.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-18T14:39:41.128Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "Terrasact.cs",
-              "DocumentMoniker": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\ZGIC-OCR\\Services\\Terrasact.cs",
-              "RelativeDocumentMoniker": "ZGIC-OCR\\Services\\Terrasact.cs",
-              "ToolTip": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\ZGIC-OCR\\Services\\Terrasact.cs",
-              "RelativeToolTip": "ZGIC-OCR\\Services\\Terrasact.cs",
-              "ViewState": "AgIAAFQAAAAAAAAAAAAIwF8AAABVAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-18T14:36:10.021Z",
+              "DocumentIndex": 2,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\appsettings.json",
+              "RelativeDocumentMoniker": "ZGIC-OCR\\appsettings.json",
+              "ToolTip": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\appsettings.json",
+              "RelativeToolTip": "ZGIC-OCR\\appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-04-14T08:32:06.139Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "WeatherForecastController.cs",
-              "DocumentMoniker": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\ZGIC-OCR\\Controllers\\WeatherForecastController.cs",
-              "RelativeDocumentMoniker": "ZGIC-OCR\\Controllers\\WeatherForecastController.cs",
-              "ToolTip": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\ZGIC-OCR\\Controllers\\WeatherForecastController.cs",
-              "RelativeToolTip": "ZGIC-OCR\\Controllers\\WeatherForecastController.cs",
-              "ViewState": "AgIAABMAAAAAAAAAAAAgwBoAAAAAAAAAAAAAAA==",
+              "DocumentIndex": 4,
+              "Title": "WeatherForecast.cs",
+              "DocumentMoniker": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\WeatherForecast.cs",
+              "RelativeDocumentMoniker": "ZGIC-OCR\\WeatherForecast.cs",
+              "ToolTip": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\WeatherForecast.cs",
+              "RelativeToolTip": "ZGIC-OCR\\WeatherForecast.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-18T14:19:10.98Z"
+              "WhenOpened": "2026-04-14T08:32:04.802Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 3,
               "Title": "OCR.cs",
-              "DocumentMoniker": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\ZGIC-OCR\\Controllers\\OCR.cs",
+              "DocumentMoniker": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\Controllers\\OCR.cs",
               "RelativeDocumentMoniker": "ZGIC-OCR\\Controllers\\OCR.cs",
-              "ToolTip": "C:\\Users\\Others\\Documents\\ZGIC-OCR\\ZGIC-OCR\\Controllers\\OCR.cs",
+              "ToolTip": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\Controllers\\OCR.cs",
               "RelativeToolTip": "ZGIC-OCR\\Controllers\\OCR.cs",
-              "ViewState": "AgIAACUAAAAAAAAAAAAiwCMAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAABsAAABA14UfnMMrwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-18T14:18:36.133Z"
+              "WhenOpened": "2026-04-09T21:52:05.019Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "OCR.cs",
+              "DocumentMoniker": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\Services\\OCR.cs",
+              "RelativeDocumentMoniker": "ZGIC-OCR\\Services\\OCR.cs",
+              "ToolTip": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\Services\\OCR.cs",
+              "RelativeToolTip": "ZGIC-OCR\\Services\\OCR.cs",
+              "ViewState": "AgIAAEYAAAAAAAAAAAAawIYAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-09T20:48:23.995Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\Program.cs",
+              "RelativeDocumentMoniker": "ZGIC-OCR\\Program.cs",
+              "ToolTip": "C:\\Users\\joseph.adewunmi\\coding\\zgic_ocr\\ZGIC-OCR\\Program.cs",
+              "RelativeToolTip": "ZGIC-OCR\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-03-18T14:39:41.128Z",
+              "EditorCaption": ""
             }
           ]
         },

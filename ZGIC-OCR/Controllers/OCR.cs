@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace ZGIC_OCR.Controllers
 {
+    /// <summary>
+    /// OCR service for extracting vehicle license information from images and PDFs.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class OCR : ControllerBase
@@ -17,12 +20,21 @@ namespace ZGIC_OCR.Controllers
             _ocrService = ocrService;
         }
 
+        /// <summary>
+        /// Simple health check to verify service availability.
+        /// </summary>
+        /// <returns>HTTP 200 Ok status.</returns>
         [HttpGet("health")]
         public IActionResult GetHealth()
         {
             return Ok(new { StatusCode = 200 });
         }
 
+        /// <summary>
+        /// Uploads a document (PDF or Image) to extract vehicle license details using PaddleOCR.
+        /// </summary>
+        /// <param name="file">The file containing the vehicle license(s).</param>
+        /// <returns>A result object containing the extracted fields if successful.</returns>
         [HttpPost("upload")]
         public async Task<IActionResult> UploadFile(IFormFile file)
         {

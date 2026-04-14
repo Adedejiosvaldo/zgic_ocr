@@ -64,6 +64,7 @@ namespace ZGIC_OCR.Services
 
         private QueuedPaddleOcrAll? _queue;
         private static readonly SemaphoreSlim _queueInitLock = new(1, 1);
+        private static readonly object _engineConstructorLock = new();
 
         // Vehicle licenses have small text — keep at 2048 and match Detector.MaxSize below
         private const int MaxImageDimension = 2048;
@@ -75,6 +76,9 @@ namespace ZGIC_OCR.Services
             _detectorMaxSize = int.TryParse(config["PaddleOcr:DetectorMaxSize"], out var ds) ? ds : 2048;
             _pdfRenderDpi = int.TryParse(config["PaddleOcr:PdfRenderDpi"], out var dpi) ? dpi : 150;
             _consumerCount = int.TryParse(config["PaddleOcr:ConsumerCount"], out var cc) ? cc : 2;
+
+            // Prevent SEH crashes from multiple OpenMP library initializations (common with MKLDNN)
+            Environment.SetEnvironmentVariable("KMP_DUPLICATE_LIB_OK", "TRUE");
 
             // Set model download/load directory before any DownloadAsync() calls
             Settings.GlobalModelDirectory = _modelDirectory;
@@ -123,13 +127,18 @@ namespace ZGIC_OCR.Services
                 _queue = new QueuedPaddleOcrAll(
                     () =>
                     {
-                        var engine = new PaddleOcrAll(model, PaddleDevice.Mkldnn())
+                        // Lock ensures native predictors are created one-at-a-time to prevent SEH crashes
+                        lock (_engineConstructorLock)
                         {
-                            AllowRotateDetection = true,
-                            Enable180Classification = true,
-                        };
-                        engine.Detector.MaxSize = detMaxSize;
-                        return engine;
+                            var engine = new PaddleOcrAll(model, PaddleDevice.Blas())
+                            //var engine = new PaddleOcrAll(model, PaddleDevice.Mkldnn())
+                            {
+                                AllowRotateDetection = true,
+                                Enable180Classification = true,
+                            };
+                            engine.Detector.MaxSize = detMaxSize;
+                            return engine;
+                        }
                     },
                     consumerCount: consumers,
                     boundedCapacity: consumers * 8
@@ -312,8 +321,9 @@ namespace ZGIC_OCR.Services
             "WEIGHT OF", "NO. OF", "NO.OF", "DATE ISSUED", "EXPIRY",
             "OLD REG", "OLD VEHICLE", "ISSUING", "AUTHORISING", "OFFICER",
             "SMS RENEWAL", "PRIVATE", "COMMERCIAL", "VEHICLELICEN",
-            "REMOVE THIS", "HACKNEY", "TRANSACTION", "STATE", "LAGOS",
-            "PORTION", "GOVTNUM", "GOVT", "PIN", "REG.NUM", "REG NUM"
+            "REMOVE THIS", "HACKNEY", "TRANSACTION", "TRANSOC", "DATE", "STATE", "LAGOS",
+            "PORTION", "GOVTNUM", "GOVT", "PIN", "REG.NUM", "REG NUM",
+            "TRANS", "OCFION", "TIME"
         ];
 
         // Nigerian registration number: 2-3 letter state code + optional OCR-error letter + 1-3 digits
@@ -1034,12 +1044,22 @@ namespace ZGIC_OCR.Services
         private static bool IsAddressLike(string text)
         {
             var upper = text.ToUpperInvariant();
+
+            // Reject lines containing transaction/date metadata which are common OCR noise at page bottom
+            if (upper.Contains("DATE") || upper.Contains("EXPIRY") || upper.Contains("ISSUED") ||
+                upper.Contains("TRANS") || upper.Contains("OCFION") || upper.Contains("HTTP"))
+                return false;
+
             // Must contain a street/location keyword OR a house-number fraction (e.g. "11/13")
             // No trailing \b so OCR merges like "STREETASOKORO" still match.
             // Deliberately excludes bare digit-comma (e.g. fee amounts like "1,875.00")
-            return Regex.IsMatch(upper,
-                @"\b(STREET|ROAD|AVENUE|CLOSE|CRESCENT|DRIVE|LANE|WAY|ESTATE|WAREHOUSE|APAPA)") ||
-                   Regex.IsMatch(text, @"\b\d{1,4}/\d{1,4}\b");
+            bool hasStreet = Regex.IsMatch(upper,
+                @"\b(STREET|ROAD|AVENUE|CLOSE|CRESCENT|DRIVE|LANE|WAY|ESTATE|WAREHOUSE|APAPA)");
+
+            // Tighten fraction: match \d/\d but ensure it's not the start/middle of a date
+            bool hasFraction = Regex.IsMatch(text, @"\b\d{1,4}/\d{1,4}\b") && !DatePattern.IsMatch(text);
+
+            return hasStreet || hasFraction;
         }
 
         private static string CollectAddressLines(string[] lines, int startIdx, string? firstLine)
@@ -1065,6 +1085,8 @@ namespace ZGIC_OCR.Services
                 var upper = line.ToUpperInvariant();
                 if (line.Length < 2) break;
                 if (IsLikelyLabel(upper)) break;
+                // Stop if the line contains a date or metadata keywords
+                if (DatePattern.IsMatch(line) || upper.Contains("DATE") || upper.Contains("TRANS")) break;
                 if (Regex.IsMatch(line, @"^\d{7,}$")) break;
                 if (Regex.IsMatch(line, @"^\d{2}[/\-]")) break;
                 // Stop at document headers or standalone vehicle-type lines (e.g. "TRUCK", "TRUCKE")
